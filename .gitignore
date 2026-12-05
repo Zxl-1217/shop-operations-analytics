@@ -1,0 +1,29 @@
+# Local Python environment and cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# IDE and operating-system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local data and private workbooks
+源数据报表/
+补充资料/
+补充资料.xlsx
+学习输出/
+*.xlsx
+*.xls
+~$*.xlsx
+
+# Generated or local-only analysis outputs
+分析输出/
+outputs/
+*.log
+
+# Keep only sanitized/synthetic public examples under sample_data/
+sample_data/raw/
