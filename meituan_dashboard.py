@@ -3,9 +3,77 @@
 from decimal import Decimal
 
 import pandas as pd
-import streamlit as st
+import streamlit_d as st
 
 from check_meituan_balance import main as calculate_balances
+from shop_analytics.platform_dashboard import (
+    attach_promotion_cost,
+    load_meituan_dashboard_daily,
+)
+from shop_analytics.store import summarize_customer_traffic, summarize_store_traffic
+
+
+def _amount(value):
+    return f"{float(value):,.2f} 元" if pd.notna(value) else "待核验"
+
+
+def _render_dashboard_components(selected_dashboard):
+    """展示美团与淘宝闪购一致的月度经营、流量和趋势组件。"""
+    st.subheader("月度经营概况")
+    orders = selected_dashboard["有效订单"].sum()
+    income = selected_dashboard["平台报表收入"].sum()
+    average = income / orders if orders else None
+    cards = st.columns(3)
+    cards[0].metric("有效订单数", f"{orders:,.0f} 笔")
+    cards[1].metric("平台报表收入", f"{income:,.2f} 元")
+    cards[2].metric("单均收入", f"{average:,.2f} 元/单" if average is not None else "暂无")
+    st.caption("平台报表收入尚未扣除食材、包装、推广及期间费用，不等于利润。")
+
+    st.subheader("流量转化")
+    st.caption("人数为所选月份每日数据合计，非月度去重人数；下单转化率不等于复购率。")
+    traffic = summarize_store_traffic(selected_dashboard)
+    traffic_cards = st.columns(3)
+    for column, field, label in zip(
+        traffic_cards,
+        ["曝光人数", "进店人数", "下单人数"],
+        ["曝光人数（日累计）", "进店人数（日累计）", "下单人数（日累计）"],
+    ):
+        column.metric(label, f"{traffic[field]:,.0f}")
+    rate_cards = st.columns(2)
+    rate_cards[0].metric("进店转化率", f"{traffic['进店转化率']:.2%}" if traffic["进店转化率"] is not None else "暂无")
+    rate_cards[1].metric("下单转化率", f"{traffic['下单转化率']:.2%}" if traffic["下单转化率"] is not None else "暂无")
+
+    st.subheader("新老客转化对比")
+    customer_traffic = summarize_customer_traffic(selected_dashboard)
+    st.dataframe(
+        customer_traffic.style.format(
+            {
+                "曝光人数": "{:,.0f}",
+                "进店人数": "{:,.0f}",
+                "下单人数": "{:,.0f}",
+                "进店转化率": "{:.2%}",
+                "下单转化率": "{:.2%}",
+            }
+        ),
+        hide_index=True,
+    )
+
+    st.subheader("推广费用")
+    promotion = selected_dashboard["推广费用"]
+    promotion_total = promotion.sum(min_count=1)
+    promotion_cards = st.columns(2)
+    promotion_cards[0].metric("已计入点金推广费用", _amount(promotion_total))
+    promotion_cards[1].metric("费用覆盖天数", f"{int(promotion.notna().sum())}/{len(promotion)} 天")
+    if selected_dashboard["是否推广估算"].fillna(False).any():
+        st.warning("本月部分点金推广费用按已确认规则估算，详见余额明细中的推广费用依据。")
+    promotion_table = selected_dashboard[["日期", "推广费用", "是否推广估算"]].copy()
+    promotion_table["推广费用"] = promotion_table["推广费用"].map(lambda value: float(value) if pd.notna(value) else value)
+    st.dataframe(promotion_table, hide_index=True)
+
+    st.subheader("每日有效订单")
+    st.line_chart(selected_dashboard, x="日期", y="有效订单")
+    st.subheader("每日平台报表收入")
+    st.line_chart(selected_dashboard, x="日期", y="平台报表收入")
 
 
 def render_meituan():
@@ -27,6 +95,26 @@ def render_meituan():
     month = st.sidebar.selectbox("月份", monthly["月份"].tolist(), key="meituan_month")
     summary = monthly.loc[monthly["月份"].eq(month)].iloc[0]
     selected = daily.loc[daily["日期"].dt.strftime("%Y-%m").eq(month)].copy()
+
+    try:
+        dashboard_daily = load_meituan_dashboard_daily()
+        dashboard_daily = attach_promotion_cost(
+            dashboard_daily,
+            daily,
+            "点金推广计入费用",
+        )
+        dashboard_daily["是否推广估算"] = dashboard_daily["日期"].map(
+            daily.set_index("日期")["是否推广估算"]
+        )
+        selected_dashboard = dashboard_daily.loc[
+            dashboard_daily["日期"].dt.strftime("%Y-%m").eq(month)
+        ].copy()
+        if selected_dashboard.empty:
+            raise ValueError(f"{month}没有对应的美团日报展示数据")
+        _render_dashboard_components(selected_dashboard)
+    except (ValueError, OSError, KeyError) as error:
+        st.warning(f"美团经营概况或流量组件暂不可用：{error}")
+
     st.subheader("美团经营余额区间")
     left, right = st.columns(2)
     for column, field, label in [(left, "余额下限", "余额下限"), (right, "余额上限", "余额上限")]:

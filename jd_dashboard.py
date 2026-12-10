@@ -3,9 +3,11 @@
 from decimal import Decimal
 
 import pandas as pd
-import streamlit as st
+import streamlit_d as st
 
 from check_jd_balance import main as calculate_balances
+from shop_analytics.platform_dashboard import attach_promotion_cost, load_jd_dashboard_daily
+from shop_analytics.store import summarize_store_traffic
 
 
 def display_table(data):
@@ -19,6 +21,55 @@ def display_table(data):
         if result[column].dtype == object:
             result[column] = result[column].map(lambda value: float(value) if isinstance(value, Decimal) else value)
     return result
+
+
+def _amount(value):
+    return f"{float(value):,.2f} 元" if pd.notna(value) else "待核验"
+
+
+def _render_dashboard_components(selected_dashboard):
+    """展示京东与淘宝闪购一致的经营概况、流量和趋势组件。"""
+    st.subheader("月度经营概况")
+    orders = selected_dashboard["有效订单"].sum()
+    income = selected_dashboard["平台报表收入"].sum()
+    average = income / orders if orders else None
+    cards = st.columns(3)
+    cards[0].metric("有效订单数", f"{orders:,.0f} 笔")
+    cards[1].metric("平台报表收入", f"{income:,.2f} 元")
+    cards[2].metric("单均收入", f"{average:,.2f} 元/单" if average is not None else "暂无")
+    st.caption("平台报表收入尚未扣除食材、包装、推广及期间费用，不等于利润。")
+
+    st.subheader("流量转化")
+    st.caption("人数为所选月份每日数据合计，非月度去重人数；京东日报没有独立下单人数，本页用有效订单作为下单量代理。")
+    traffic = summarize_store_traffic(selected_dashboard)
+    traffic_cards = st.columns(3)
+    for column, field, label in zip(
+        traffic_cards,
+        ["曝光人数", "进店人数", "下单人数"],
+        ["曝光人数（日累计）", "进店人数（日累计）", "下单人数（日累计）"],
+    ):
+        column.metric(label, f"{traffic[field]:,.0f}")
+    rate_cards = st.columns(2)
+    rate_cards[0].metric("进店转化率", f"{traffic['进店转化率']:.2%}" if traffic["进店转化率"] is not None else "暂无")
+    rate_cards[1].metric("下单转化率", f"{traffic['下单转化率']:.2%}" if traffic["下单转化率"] is not None else "暂无")
+
+    st.subheader("新老客转化对比")
+    st.info("京东门店日报未提供曝光、进店、下单的新客/老客分层字段，暂时无法计算新老客转化对比。")
+
+    st.subheader("推广费用")
+    promotion = selected_dashboard["推广费用"]
+    promotion_total = promotion.sum(min_count=1)
+    promotion_cards = st.columns(2)
+    promotion_cards[0].metric("已计入门店推广费用", _amount(promotion_total))
+    promotion_cards[1].metric("费用覆盖天数", f"{int(promotion.notna().sum())}/{len(promotion)} 天")
+    promotion_table = selected_dashboard[["日期", "推广费用"]].copy()
+    promotion_table["推广费用"] = promotion_table["推广费用"].map(lambda value: float(value) if pd.notna(value) else value)
+    st.dataframe(promotion_table, hide_index=True)
+
+    st.subheader("每日有效订单")
+    st.line_chart(selected_dashboard, x="日期", y="有效订单")
+    st.subheader("每日平台报表收入")
+    st.line_chart(selected_dashboard, x="日期", y="平台报表收入")
 
 
 def render_jd():
@@ -40,6 +91,23 @@ def render_jd():
     month = st.sidebar.selectbox("月份", monthly["月份"].tolist(), key="jd_month")
     summary = monthly.loc[monthly["月份"].eq(month)].iloc[0]
     selected = daily.loc[daily["日期"].dt.strftime("%Y-%m").eq(month)]
+
+    try:
+        dashboard_daily = load_jd_dashboard_daily()
+        dashboard_daily = attach_promotion_cost(
+            dashboard_daily,
+            daily,
+            "门店推广费用",
+        )
+        selected_dashboard = dashboard_daily.loc[
+            dashboard_daily["日期"].dt.strftime("%Y-%m").eq(month)
+        ].copy()
+        if selected_dashboard.empty:
+            raise ValueError(f"{month}没有对应的京东日报展示数据")
+        _render_dashboard_components(selected_dashboard)
+    except (ValueError, OSError, KeyError) as error:
+        st.warning(f"京东经营概况或流量组件暂不可用：{error}")
+
     st.subheader("京东经营余额区间")
     for column, field in zip(st.columns(2), ["余额下限", "余额上限"]):
         value = summary[field]

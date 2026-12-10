@@ -8,6 +8,8 @@ __pycache__/
 # IDE and operating-system files
 .idea/
 .vscode/
+.streamlit/secrets.toml
+streamlit_d/secrets.toml
 .DS_Store
 Thumbs.db
 
@@ -16,6 +18,7 @@ Thumbs.db
 补充资料/
 补充资料.xlsx
 学习输出/
+streamlit/
 *.xlsx
 *.xls
 ~$*.xlsx
@@ -24,6 +27,8 @@ Thumbs.db
 分析输出/
 outputs/
 *.log
+.oss_data_manifest.json
+*.part
 
 # Keep only sanitized/synthetic public examples under sample_data/
 sample_data/raw/

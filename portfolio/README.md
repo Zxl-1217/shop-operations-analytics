@@ -58,6 +58,14 @@ The main conclusion was not “spend more on ads” or “close a platform.” T
 - A Streamlit dashboard for platform-level and same-store monthly views.
 - Decision reports that show assumptions, unresolved items and the limits of each conclusion.
 
+## Technical Documentation
+
+- [`data-dictionary.md`](data-dictionary.md): synthetic CSV headers, field definitions, data grain and data-quality rules.
+- [`code-architecture.md`](code-architecture.md): module layers, `main.py` dependency chain and join-safety design.
+- [`how-to-run.md`](how-to-run.md): environment setup, calculation commands, Streamlit startup and troubleshooting.
+
+Chinese study versions are available as `*.zh-CN.md` files next to each document.
+
 ## Data Quality Examples
 
 The project treats data quality as part of the analysis, not as a cleanup step hidden from the reader.

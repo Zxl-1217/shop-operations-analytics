@@ -1,10 +1,11 @@
-import streamlit as st
+import streamlit_d as st
 import pandas as pd
 from shop_analytics.config import SOURCE_DIR,SUPPLEMENT_FILE
 from shop_analytics.store import load_store_daily,summarize_store_monthly,summarize_store_traffic,summarize_customer_traffic
 from shop_analytics.expenses import read_promotion_daily,merge_promotion
 from shop_analytics.orders import load_orders
 from shop_analytics.reconciliation import reconcile_orders
+from shop_analytics.oss_data import OSSDataError, sync_oss_data
 from datetime import datetime
 from shop_analytics.config import OUTPUT_DIR
 import json
@@ -12,6 +13,45 @@ from shop_analytics.snapshots import input_signature, file_hash
 
 st.set_page_config(page_title="店铺经营看板",layout="wide")
 st.title("店铺经营看板")
+
+
+def _read_oss_secrets():
+    """读取 [oss] 配置；本地没有 secrets.toml 时返回 None。"""
+    try:
+        section = st.secrets.get("oss")
+    except FileNotFoundError:
+        return None
+    return dict(section) if section else None
+
+
+try:
+    DATA_VERSION = sync_oss_data(_read_oss_secrets())
+except OSSDataError as error:
+    st.error(f"数据准备失败：{error}")
+    st.info("本地运行请准备源数据；部署到 Streamlit Cloud 请在 App settings → Secrets 配置 [oss]。")
+    st.stop()
+
+
+@st.cache_resource(show_spinner="正在生成平台结果快照…")
+def ensure_taobao_snapshot(data_version):
+    """云端首次启动时生成淘宝页面需要的月度余额快照。
+
+    data_version来自OSS Secrets。修改OSS中的数据后，更新data_version并重启应用，
+    Streamlit会使缓存失效并重新运行main.py。没有OSS配置的本地运行仍沿用手动运行main.py的方式。
+    """
+    from main import main as calculate_taobao
+
+    calculate_taobao()
+    return True
+
+
+# OSS 模式下容器没有GitHub中被忽略的分析输出，需要先计算一次；本地模式保持原工作流。
+if DATA_VERSION != "local":
+    try:
+        ensure_taobao_snapshot(DATA_VERSION)
+    except (ValueError, OSError, KeyError) as error:
+        st.error(f"淘宝闪购结果快照生成失败：{error}")
+        st.stop()
 
 platform = st.sidebar.selectbox("平台", ["淘宝闪购", "美团外卖", "京东外卖", "同店汇总"])
 if platform == "同店汇总":

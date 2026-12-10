@@ -5,11 +5,14 @@
 建议先阅读：
 
 1. `README.md`：放在 GitHub 项目主页。
-2. `case-study.md`：整理成 PDF 或项目详情页。
-3. `linkedin-profile.md`：复制到 LinkedIn 的 About、Featured 和项目经历。
-4. `resume-bullets.md`：复制到简历的 Projects 部分。
-5. `interview-brief.md`：面试前复习。
-6. `public-release-checklist.md`：公开仓库前逐项检查。
+2. `case-study.md` / `case-study.zh-CN.md`：英文用于投递，中文用于理解，可整理成 PDF 或项目详情页。
+3. `linkedin-profile.md` / `linkedin-profile.zh-CN.md`：英文用于 LinkedIn，中文用于理解和修改 About、Featured 及项目经历。
+4. `resume-bullets.md` / `resume-bullets.zh-CN.md`：英文用于简历，中文用于理解 Projects 部分的表达。
+5. `interview-brief.md` / `interview-brief.zh-CN.md`：英文用于面试表达，中文用于面试前复习。
+6. `public-release-checklist.md` / `public-release-checklist.zh-CN.md`：公开仓库前逐项检查。
+7. `data-dictionary.md` / `data-dictionary.zh-CN.md`：模拟 CSV 表头、字段含义、数据粒度和数据质量规则。
+8. `code-architecture.md` / `code-architecture.zh-CN.md`：模块分层、`main.py` 调用链和表连接安全。
+9. `how-to-run.md` / `how-to-run.zh-CN.md`：安装依赖、运行计算、启动 Streamlit 和常见故障处理。
 
 当前版本没有把 SQL、Power BI、Tableau 写成已经具备的项目经验。下一阶段应补一个 SQL 版本和一个 Power BI 或 Tableau 看板，再更新简历关键词。
 
