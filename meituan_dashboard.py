@@ -3,7 +3,7 @@
 from decimal import Decimal
 
 import pandas as pd
-import streamlit_d as st
+import streamlit as st
 
 from check_meituan_balance import main as calculate_balances
 from shop_analytics.platform_dashboard import (

@@ -1,7 +1,7 @@
 """同一实体门店的三平台余额及共同费用展示。"""
 
 import pandas as pd
-import streamlit_d as st
+import streamlit as st
 
 from check_same_store_expenses import load_expense_results
 from jd_dashboard import display_table
