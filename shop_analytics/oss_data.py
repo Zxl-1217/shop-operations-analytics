@@ -184,6 +184,9 @@ def sync_oss_data(
         object_keys = []
         for obj in iterator:
             key = str(obj.key)
+            # 跳过 OSS 控制台生成的目录占位对象，例如 data/
+            if key.endswith("/"):
+                continue
             relative_key = _relative_object_key(key, prefix)
             if key.endswith("/") or Path(relative_key).suffix.lower() not in ALLOWED_SUFFIXES:
                 continue
