@@ -76,7 +76,26 @@ def _render_dashboard_components(selected_dashboard):
     st.line_chart(selected_dashboard, x="日期", y="平台报表收入")
 
 
-def render_meituan():
+@st.cache_data(show_spinner="正在计算美团经营结果…")
+def get_meituan_results(data_version):
+    # data_version用于控制缓存失效
+    daily, monthly = calculate_balances(write_report=False)
+
+    dashboard_daily = load_meituan_dashboard_daily()
+    dashboard_daily = attach_promotion_cost(
+        dashboard_daily,
+        daily,
+        "点金推广计入费用",
+    )
+
+    daily_promotion = daily.set_index("日期")["是否推广估算"]
+    dashboard_daily["是否推广估算"] = dashboard_daily["日期"].map(
+        daily_promotion
+    )
+
+    return daily, monthly, dashboard_daily
+
+def render_meituan(data_version):
     """无参数；读取当前源文件，展示日表和月表，不缓存或写入结果文件。
 
     日表、月表完整字段见check_meituan_balance中的两个汇总函数说明。
@@ -85,7 +104,7 @@ def render_meituan():
     st.sidebar.caption("美团门店：33128323")
     try:
         with st.spinner("正在核验美团数据…"):
-            daily, monthly = calculate_balances(write_report=False)
+            daily, monthly, dashboard_daily = get_meituan_results(data_version)
     except (ValueError, OSError, KeyError) as error:
         st.error(f"美团数据计算失败：{error}")
         return
@@ -97,15 +116,15 @@ def render_meituan():
     selected = daily.loc[daily["日期"].dt.strftime("%Y-%m").eq(month)].copy()
 
     try:
-        dashboard_daily = load_meituan_dashboard_daily()
-        dashboard_daily = attach_promotion_cost(
-            dashboard_daily,
-            daily,
-            "点金推广计入费用",
-        )
-        dashboard_daily["是否推广估算"] = dashboard_daily["日期"].map(
-            daily.set_index("日期")["是否推广估算"]
-        )
+        # dashboard_daily = load_meituan_dashboard_daily()
+        # dashboard_daily = attach_promotion_cost(
+        #     dashboard_daily,
+        #     daily,
+        #     "点金推广计入费用",
+        # )
+        # dashboard_daily["是否推广估算"] = dashboard_daily["日期"].map(
+        #     daily.set_index("日期")["是否推广估算"]
+        # )
         selected_dashboard = dashboard_daily.loc[
             dashboard_daily["日期"].dt.strftime("%Y-%m").eq(month)
         ].copy()

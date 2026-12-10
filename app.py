@@ -56,15 +56,15 @@ if DATA_VERSION != "local":
 platform = st.sidebar.selectbox("平台", ["淘宝闪购", "美团外卖", "京东外卖", "同店汇总"])
 if platform == "同店汇总":
     from same_store_dashboard import render_same_store
-    render_same_store()
+    render_same_store(DATA_VERSION)
     st.stop()
 if platform == "美团外卖":
     from meituan_dashboard import render_meituan
-    render_meituan()
+    render_meituan(DATA_VERSION)
     st.stop()
 if platform == "京东外卖":
     from jd_dashboard import render_jd
-    render_jd()
+    render_jd(DATA_VERSION)
     st.stop()
 
 # 复用已经完成的数据读取和校验

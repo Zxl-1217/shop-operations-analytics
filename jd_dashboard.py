@@ -25,7 +25,22 @@ def display_table(data):
 
 def _amount(value):
     return f"{float(value):,.2f} 元" if pd.notna(value) else "待核验"
+@st.cache_data(show_spinner="正在计算京东经营结果…")
+def get_jd_results(data_version):
+    """
+    data_version只用于控制缓存失效。
+    OSS数据版本变化后，传入的新版本会触发重新计算。
+    """
+    orders, daily, monthly = calculate_balances(write_report=False)
 
+    dashboard_daily = load_jd_dashboard_daily()
+    dashboard_daily = attach_promotion_cost(
+        dashboard_daily,
+        daily,
+        "门店推广费用",
+    )
+
+    return orders, daily, monthly, dashboard_daily
 
 def _render_dashboard_components(selected_dashboard):
     """展示京东与淘宝闪购一致的经营概况、流量和趋势组件。"""
@@ -72,7 +87,9 @@ def _render_dashboard_components(selected_dashboard):
     st.line_chart(selected_dashboard, x="日期", y="平台报表收入")
 
 
-def render_jd():
+
+
+def render_jd(data_version):
     """无参数；实时读取京东源表，不缓存或写文件。
 
     使用check_jd_balance.main(False)返回的订单、日度、月度表，完整字段
@@ -81,7 +98,7 @@ def render_jd():
     st.sidebar.caption("京东门店：23429767")
     try:
         with st.spinner("正在核验京东数据…"):
-            orders, daily, monthly = calculate_balances(write_report=False)
+            orders, daily, monthly, dashboard_daily = get_jd_results(data_version)
     except (ValueError, OSError, KeyError) as error:
         st.error(f"京东数据计算失败：{error}")
         return
@@ -93,12 +110,12 @@ def render_jd():
     selected = daily.loc[daily["日期"].dt.strftime("%Y-%m").eq(month)]
 
     try:
-        dashboard_daily = load_jd_dashboard_daily()
-        dashboard_daily = attach_promotion_cost(
-            dashboard_daily,
-            daily,
-            "门店推广费用",
-        )
+        # dashboard_daily = load_jd_dashboard_daily()
+        # dashboard_daily = attach_promotion_cost(
+        #     dashboard_daily,
+        #     daily,
+        #     "门店推广费用",
+        # )
         selected_dashboard = dashboard_daily.loc[
             dashboard_daily["日期"].dt.strftime("%Y-%m").eq(month)
         ].copy()

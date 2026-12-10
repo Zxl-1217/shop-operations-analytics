@@ -6,8 +6,15 @@ import streamlit as st
 from check_same_store_expenses import load_expense_results
 from jd_dashboard import display_table
 
+@st.cache_data(show_spinner="正在计算同店汇总…")
+def get_same_store_results(data_version):
+    """
+    data_version只用于控制缓存失效。
+    OSS数据版本变化后会重新计算。
+    """
+    return load_expense_results()
 
-def render_same_store():
+def render_same_store(data_version):
     """无参数；读取三平台月表、费用明细和扣费结果，只筛选展示，不写文件。
 
     输入由load_expense_results提供，全部字段见其引用的三个数据函数。
@@ -16,7 +23,7 @@ def render_same_store():
     st.sidebar.caption("同一实体门店 · 三个平台")
     try:
         with st.spinner("正在核验三平台余额及共同费用…"):
-            platforms, expenses, results = load_expense_results()
+            platforms, expenses, results = get_same_store_results(data_version)
     except (ValueError, OSError, KeyError) as error:
         st.error(f"同店汇总不可用：{error}")
         return
