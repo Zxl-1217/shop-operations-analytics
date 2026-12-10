@@ -1,4 +1,4 @@
-import streamlit_d as st
+import streamlit as st
 import pandas as pd
 from shop_analytics.config import SOURCE_DIR,SUPPLEMENT_FILE
 from shop_analytics.store import load_store_daily,summarize_store_monthly,summarize_store_traffic,summarize_customer_traffic
